@@ -11,6 +11,8 @@ public struct GameView: View {
     private let tab: AppModel.Tab
     @StateObject var camera = BoardCamera()
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.devicePosture) var devicePosture
+    @Environment(\.layoutDirection) var layoutDirection
     @EnvironmentObject var feedback: Feedback
     @State var exportDocument: PNGDocument?
     @State var isExporting = false
@@ -48,21 +50,24 @@ public struct GameView: View {
         model.isGameOver = session.isOver
     }
 
-    public var body: some View {
+    /// The header, the board and what's under it. The board's controls float
+    /// over its corner, unless they're parked in a system column beside it.
+    func content(controlsInColumn: Bool) -> some View {
         VStack(spacing: 12) {
             header
             BoardView(
                 session: session, camera: camera,
                 keyboardEnabled: !isShowingNewGame && !showShortcuts && !isShowingChallenge
-                    && !session.isGenerating
+                    && !session.isGenerating,
+                reservesControlsCorner: !controlsInColumn
             )
             // Undo and Fit float over the board (bottom-trailing) rather
             // than crowding the header — the frequent in-game actions sit
             // under the thumb, near what they affect.
             .overlay(alignment: .bottomTrailing) {
-                BoardControls(
-                    session: session, camera: camera, showShortcuts: showShortcuts,
-                    onHelp: { model.isShowingHowTo = true })
+                if !controlsInColumn {
+                    controls().padding(12)
+                }
             }
             // At most one overlay at a time.
             // Generating a seeded start takes a moment; the tap already closed
@@ -80,79 +85,89 @@ public struct GameView: View {
             }
         }
         .padding()
-        // The modals overlay the WHOLE screen, not the board: as board overlays
-        // their dim stopped at the header and the tab bar, leaving pale bands
-        // around a supposedly-modal panel. Only one shows at a time.
-        .overlay {
-            if showShortcuts && !isShowingNewGame {
-                KeyboardCheatsheet(
-                    dismiss: { showShortcuts = false },
-                    onHowTo: {
-                        showShortcuts = false
-                        model.isShowingHowTo = true
-                    })
+    }
+
+    func controls(fitLast: Bool = false) -> BoardControls {
+        BoardControls(
+            session: session, camera: camera, showShortcuts: showShortcuts,
+            onHelp: { model.isShowingHowTo = true }, fitLast: fitLast)
+    }
+
+    public var body: some View {
+        withSystemColumn
+            // The modals overlay the WHOLE screen, not the board: as board overlays
+            // their dim stopped at the header and the tab bar, leaving pale bands
+            // around a supposedly-modal panel. Only one shows at a time.
+            .overlay {
+                if showShortcuts && !isShowingNewGame {
+                    KeyboardCheatsheet(
+                        dismiss: { showShortcuts = false },
+                        onHowTo: {
+                            showShortcuts = false
+                            model.isShowingHowTo = true
+                        })
+                }
             }
-        }
-        .overlay {
-            if isShowingNewGame { newGameModal }
-        }
-        .onChangeCompat(of: session.isGenerating) { busy.update(busy: $0) }
-        // Overlay dismissals live here at window level: hidden shortcut buttons
-        // inside an .overlay/.popover don't reliably receive keys.
-        .background(overlayDismissKeys)
-        // RootView's app-wide "?" can't see the modal; keep the cheatsheet off
-        // while it's up so the two don't coexist.
-        .onChangeCompat(of: showShortcuts) { on in
-            if on && isShowingNewGame { showShortcuts = false }
-        }
-        // The game-over feedback (sound + a neutral notification haptic) — the
-        // plain end-state was easy to miss. Fire once, on the transition to
-        // over (onChangeCompat bridges the iOS-16 floor).
-        .onChangeCompat(of: session.isOver) { isOver in
-            if isOver { feedback.gameOver() }
-        }
-        // Menu-command intents (LatticeCommands), acted on only by the active
-        // tab. Availability still gates each: New Game / Restart are free-mode
-        // (non-daily) concerns, Nearby is versus.
-        .onChangeCompat(of: model.newGameRequested) { _ in
-            guard isActive, session.mode == .free else { return }
-            showShortcuts = false
-            isShowingNewGame = true
-        }
-        .onChangeCompat(of: model.restartRequested) { _ in
-            guard isActive, session.mode != .daily, !session.game.moves.isEmpty else { return }
-            session.newGame()
-            camera.reset()
-        }
-        .onChangeCompat(of: model.undoRequested) { _ in
-            guard isActive, session.undoAllowed else { return }
-            session.undo()
-        }
-        .onChangeCompat(of: model.fitRequested) { _ in
-            guard isActive else { return }
-            camera.reset()
-        }
-        .onChangeCompat(of: model.nearbyRequested) { _ in
-            guard isActive, session.mode == .passAndPlay else { return }
-            isShowingNearby = true
-        }
-        .onChangeCompat(of: model.shareChallengeRequested) { _ in
-            guard isActive, session.seedCode != nil else { return }
-            isShowingChallenge = true
-        }
-        .onChangeCompat(of: model.saveImageRequested) { _ in
-            guard isActive, session.isOver else { return }
-            exportDocument = ShareCard.pngData(game: session.game, subtitle: cardSubtitle)
-                .map(PNGDocument.init)
-            isExporting = exportDocument != nil
-        }
-        // Keep the menu's availability for the active tab in sync.
-        .onChangeCompat(of: menuAvailability) { _ in publishAvailability() }
-        .onAppear { publishAvailability() }
-        .appearanceSheet(isPresented: $isShowingNearby) {
-            NearbyDuelView(name: PlayerName.current(), bests: session.bests)
-        }
-        #if os(iOS)
+            .overlay {
+                if isShowingNewGame { newGameModal }
+            }
+            .onChangeCompat(of: session.isGenerating) { busy.update(busy: $0) }
+            // Overlay dismissals live here at window level: hidden shortcut buttons
+            // inside an .overlay/.popover don't reliably receive keys.
+            .background(overlayDismissKeys)
+            // RootView's app-wide "?" can't see the modal; keep the cheatsheet off
+            // while it's up so the two don't coexist.
+            .onChangeCompat(of: showShortcuts) { on in
+                if on && isShowingNewGame { showShortcuts = false }
+            }
+            // The game-over feedback (sound + a neutral notification haptic) — the
+            // plain end-state was easy to miss. Fire once, on the transition to
+            // over (onChangeCompat bridges the iOS-16 floor).
+            .onChangeCompat(of: session.isOver) { isOver in
+                if isOver { feedback.gameOver() }
+            }
+            // Menu-command intents (LatticeCommands), acted on only by the active
+            // tab. Availability still gates each: New Game / Restart are free-mode
+            // (non-daily) concerns, Nearby is versus.
+            .onChangeCompat(of: model.newGameRequested) { _ in
+                guard isActive, session.mode == .free else { return }
+                showShortcuts = false
+                isShowingNewGame = true
+            }
+            .onChangeCompat(of: model.restartRequested) { _ in
+                guard isActive, session.mode != .daily, !session.game.moves.isEmpty else { return }
+                session.newGame()
+                camera.reset()
+            }
+            .onChangeCompat(of: model.undoRequested) { _ in
+                guard isActive, session.undoAllowed else { return }
+                session.undo()
+            }
+            .onChangeCompat(of: model.fitRequested) { _ in
+                guard isActive else { return }
+                camera.reset()
+            }
+            .onChangeCompat(of: model.nearbyRequested) { _ in
+                guard isActive, session.mode == .passAndPlay else { return }
+                isShowingNearby = true
+            }
+            .onChangeCompat(of: model.shareChallengeRequested) { _ in
+                guard isActive, session.seedCode != nil else { return }
+                isShowingChallenge = true
+            }
+            .onChangeCompat(of: model.saveImageRequested) { _ in
+                guard isActive, session.isOver else { return }
+                exportDocument = ShareCard.pngData(game: session.game, subtitle: cardSubtitle)
+                    .map(PNGDocument.init)
+                isExporting = exportDocument != nil
+            }
+            // Keep the menu's availability for the active tab in sync.
+            .onChangeCompat(of: menuAvailability) { _ in publishAvailability() }
+            .onAppear { publishAvailability() }
+            .appearanceSheet(isPresented: $isShowingNearby) {
+                NearbyDuelView(name: PlayerName.current(), bests: session.bests)
+            }
+            #if os(iOS)
         .appearanceSheet(isPresented: $isScanning) {
             NavigationStack {
                 CodeScannerView { payload in
@@ -178,7 +193,7 @@ public struct GameView: View {
                 }
             }
         }
-        #endif
+            #endif
     }
 
     // The personal-best ghost: the PB game's openness curve dimmed under

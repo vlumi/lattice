@@ -16,6 +16,8 @@ too. A user-facing PR writes its own bullet here (see [AGENTS.md](AGENTS.md)).
 
 ### Unreleased (next build)
 
+- **Made for iPhone Duo**: the game fills the screen folded and unfolded. Undo, help and Fit move into the strip beside the clock, so the board gets the whole of the rest.
+
 ### build 15 — 2026-11-07
 
 - The board no longer zooms out when you pick a dot and back in when you pick its line. On a narrow phone, the Cancel button that appears while a dot is pending could push the header onto a second line, and the board shrank to make room. Cancel now takes the place of the floating Undo button instead, so the board stays put.
