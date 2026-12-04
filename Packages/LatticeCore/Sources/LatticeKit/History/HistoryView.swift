@@ -7,7 +7,8 @@ import SwiftUI
 /// legend, and the list rows — or filter down to one pool. Rows open
 /// replays.
 public struct HistoryView: View {
-    @ScaledMetric(relativeTo: .caption) private var variantColumnWidth: CGFloat = 64
+    /// Holds the widest label, the icon and "Daily".
+    @ScaledMetric(relativeTo: .caption) private var variantColumnWidth: CGFloat = 76
     private let store: LatticeStore
     @Binding private var path: NavigationPath
     @Environment(\.colorScheme) private var colorScheme
@@ -46,6 +47,32 @@ public struct HistoryView: View {
         }
     }
 
+    /// One line — label, date, score — or, when that won't fit (accessibility
+    /// text sizes), the date under the label rather than wrapped to pieces.
+    private func row(for record: GameRecord) -> some View {
+        let date = Text(record.finishedAt, format: .dateTime.year().month().day())
+            .foregroundStyle(.secondary)
+        let score = Text(verbatim: "\(record.score)")
+            .font(.headline.monospacedDigit())
+        return ViewThatFits(in: .horizontal) {
+            HStack {
+                variantLabel(for: record)
+                    .frame(width: variantColumnWidth, alignment: .leading)
+                date.fixedSize()
+                Spacer()
+                score.fixedSize()
+            }
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    variantLabel(for: record)
+                    date
+                }
+                Spacer()
+                score
+            }
+        }
+    }
+
     /// A row's leading label. A daily says so: "5T#" is the scoring pool it
     /// shares with random-start challenges, which told a player nothing about
     /// where the game came from. The date column beside it says WHICH daily.
@@ -61,6 +88,8 @@ public struct HistoryView: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         } icon: {
             Image(
                 systemName: record.isDaily
@@ -109,15 +138,7 @@ public struct HistoryView: View {
                 .frame(height: 220)
             List(Array(filtered.enumerated()), id: \.element.id) { index, record in
                 NavigationLink(value: record) {
-                    HStack {
-                        variantLabel(for: record)
-                            .frame(width: variantColumnWidth, alignment: .leading)
-                        Text(record.finishedAt, format: .dateTime.year().month().day())
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text(verbatim: "\(record.score)")
-                            .font(.headline.monospacedDigit())
-                    }
+                    row(for: record)
                 }
                 .listRowBackground(index == cursor ? Color.accentColor.opacity(0.15) : nil)
             }

@@ -17,6 +17,7 @@ too. A user-facing PR writes its own bullet here (see [AGENTS.md](AGENTS.md)).
 ### Unreleased (next build)
 
 - **Made for iPhone Duo**: the game fills the screen folded and unfolded. Undo, help and Fit move into the strip beside the clock, so the board gets the whole of the rest.
+- History's **Daily** label fits its column again instead of breaking as "Dail / y", and at the largest text sizes a game's date sits under its label rather than wrapping in pieces.
 
 ### build 15 — 2026-11-07
 
