@@ -57,16 +57,16 @@ demo-mac:  ## Launch the Mac app in demo mode
 
 ##@ Screenshots
 ##~ Capture guide, sizes and the shot list: Scripts/asc/SCREENSHOTS.md
-##~ Shoot a set: make shots PLATFORM=iphone|ipad|mac → make asc-screenshots → -apply
+##~ Shoot a set: make shots PLATFORM=iphone|duo|ipad|mac → make asc-screenshots → -apply
 
 .PHONY: shots
-shots:  ## Guided screenshot capture: PLATFORM=iphone|ipad|mac [OUT=shots] [WITH_NEARBY=1]
+shots:  ## Guided screenshot capture: PLATFORM=iphone|duo|ipad|mac [OUT=shots] [WITH_NEARBY=1]
 	@Scripts/shoot.sh
 
 .PHONY: shots-list
-shots-list:  ## Print the shot list and capture order: PLATFORM=iphone|ipad|mac
+shots-list:  ## Print the shot list and capture order: PLATFORM=iphone|duo|ipad|mac
 	@python3 Scripts/asc/organize-shots.py $${PLATFORM:-iphone} --list
 
 .PHONY: shots-organize
-shots-organize:  ## Rename raw freehand screenshots by capture order: DIR=<folder> PLATFORM=iphone|ipad|mac
+shots-organize:  ## Rename raw freehand screenshots by capture order: DIR=<folder> PLATFORM=iphone|duo|ipad|mac
 	@python3 Scripts/asc/organize-shots.py $${PLATFORM:-iphone} $(DIR)
