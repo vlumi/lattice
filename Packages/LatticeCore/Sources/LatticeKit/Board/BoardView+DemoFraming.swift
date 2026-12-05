@@ -1,10 +1,12 @@
 import SwiftUI
 
 extension BoardView {
-    /// Screenshot staging (`-demo-pending`): zoom the untouched camera to fit
-    /// the pending dot's candidate lines with some board around them, centred.
+    /// Screenshot staging (`-demo-pending`): zoom the camera to fit the pending
+    /// dot's candidate lines with some board around them, centred. Again on each
+    /// new size: the board can resize after launch (a Duo's controls moving
+    /// into its system column), which would leave the first framing off.
     func frameDemoPending(in size: CGSize, _ layout: Layout) {
-        guard DemoMode.stagesPendingDot, camera.isIdentity, size.width > 0,
+        guard DemoMode.stagesPendingDot, size.width > 0,
             let dot = session.tentative
         else { return }
         let points = [dot] + session.candidates.flatMap(\.line.points)
@@ -17,6 +19,7 @@ extension BoardView {
             size.width / (maxX - minX + 2 * margin),
             size.height / (maxY - minY + 2 * margin),
             2.5)
+        camera.reset()
         guard zoom > 1 else { return }
         let pan = CGSize(
             width: (size.width / 2 - (minX + maxX) / 2) * zoom,

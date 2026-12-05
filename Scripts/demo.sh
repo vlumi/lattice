@@ -7,7 +7,7 @@
 #   shipped app's bundle id — and container — so this is not optional.
 #   -demo-seed fills that clean store from the committed fixture.
 #
-#   PLATFORM=iphone|ipad|mac   which target   (default iphone)
+#   PLATFORM=iphone|duo|ipad|mac   which target   (default iphone)
 #
 # Screenshot sizes and the shot list live in Scripts/asc/SCREENSHOTS.md.
 set -euo pipefail
@@ -21,21 +21,23 @@ ARGS=(-demo-clean -demo-seed)
 . Scripts/simulator.sh
 
 # $1 = name pattern. The newest runtime first, and only DEMO_RUNTIME's (a
-# prefix like iOS-26) when that is set.
+# prefix like iOS-26) when that is set; within one, a device already booted
+# (the one DeviceHub shows, for the Duo's posture).
 candidate_udids() {
     xcrun simctl list devices available -j | PATTERN="$1" RUNTIME="${DEMO_RUNTIME:-}" python3 -c '
 import json, os, re, sys
 pattern, runtime_prefix = re.compile(os.environ["PATTERN"]), os.environ["RUNTIME"]
 found = []
 for runtime, devices in json.load(sys.stdin)["devices"].items():
-    name = runtime.split(".")[-1]  # iOS-26-5
-    version = re.search(r"-(\d+)-(\d+)$", name)
+    name = runtime.split(".")[-1]  # iOS-26-5, or a device-specific iOS-27-2-iPhone19-4
+    version = re.match(r"[A-Za-z]+-(\d+)-(\d+)", name)
     if not version or not name.startswith(runtime_prefix):
         continue
     for device in devices:
         if pattern.search(device["name"]):
-            found.append(((int(version[1]), int(version[2])), device["udid"]))
-for _, udid in sorted(found, reverse=True):
+            booted = device["state"] == "Booted"
+            found.append(((int(version[1]), int(version[2])), booted, device["udid"]))
+for _, _, udid in sorted(found, reverse=True):
     print(udid)
 '
 }
@@ -49,12 +51,13 @@ case "$PLATFORM" in
         osascript -e 'quit app "Lattice Five"' 2>/dev/null || true
         open -n "$app" --args "${ARGS[@]}"
         ;;
-    iphone | ipad)
+    iphone | duo | ipad)
         # Small, fast simulators by default — a dev demo doesn't need a 13" iPad.
         # DEVICE_PATTERN overrides it; Scripts/shoot.sh pins the store sizes,
         # which these deliberately are NOT (see Scripts/asc/SCREENSHOTS.md).
         pattern='iPhone 16e|iPhone SE'
         [ "$PLATFORM" = ipad ] && pattern='iPad Pro|iPad Air'
+        [ "$PLATFORM" = duo ] && pattern='iPhone Duo'
         [ -n "${DEVICE_PATTERN:-}" ] && pattern="$DEVICE_PATTERN"
         candidates="$(candidate_udids "$pattern")"
         [ -n "$candidates" ] || { echo "No $PLATFORM simulator found." >&2; exit 1; }
@@ -76,7 +79,7 @@ case "$PLATFORM" in
         echo "Screenshot with: xcrun simctl io $udid screenshot shot.png"
         ;;
     *)
-        echo "PLATFORM must be iphone | ipad | mac (got '$PLATFORM')" >&2
+        echo "PLATFORM must be iphone | duo | ipad | mac (got '$PLATFORM')" >&2
         exit 2
         ;;
 esac

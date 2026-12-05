@@ -38,6 +38,8 @@ final class ReplayModel: ObservableObject {
         for move in record.moves where replayed.play(move) {}
         game = replayed
         step = replayed.moves.count
+        // The store screenshot scrubs to the middle, where the curve has a story.
+        if DemoMode.screen == "replay" { move(to: totalSteps / 2) }
     }
 
     deinit {

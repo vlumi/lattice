@@ -25,9 +25,15 @@ public enum DemoMode {
 
     /// `-demo-tab <free|daily|versus|history|settings>`: the tab a screenshot
     /// starts on, so `make shots` can stage it without a tap. Clean runs only.
-    static var tab: String? {
+    static var tab: String? { value(of: "-demo-tab") }
+
+    /// `-demo-screen <new-game|replay>`: a screen opened over the tab — the New
+    /// Game panel, or History's top game replayed to its middle. Clean runs only.
+    static var screen: String? { value(of: "-demo-screen") }
+
+    private static func value(of flag: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
-        guard isClean, let i = args.firstIndex(of: "-demo-tab"), i + 1 < args.count else {
+        guard isClean, let i = args.firstIndex(of: flag), i + 1 < args.count else {
             return nil
         }
         return args[i + 1]
@@ -75,6 +81,10 @@ public enum DemoMode {
         guard isClean else { return .standard }
         let suite = UserDefaults(suiteName: "fi.misaki.lattice.demo")!
         suite.removePersistentDomain(forName: "fi.misaki.lattice.demo")
+        // `-demo-appearance <light|dark>`: the shot's Settings ▸ Appearance.
+        if let appearance = value(of: "-demo-appearance") {
+            suite.set(appearance, forKey: AppearancePreference.defaultsKey)
+        }
         return suite
     }()
 }

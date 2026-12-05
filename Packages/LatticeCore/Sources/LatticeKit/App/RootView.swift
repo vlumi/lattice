@@ -12,8 +12,9 @@ public struct RootView: View {
     /// "?" reveals keyboard shortcuts app-wide (the board cheatsheet + the
     /// floating-control badges in GameView).
     @State private var showShortcuts = false
-    @AppStorage(AppearancePreference.defaultsKey) private var appearance = AppearancePreference
-        .system
+    /// Its own suite: `.defaultAppStorage` below reaches only the views under it.
+    @AppStorage(AppearancePreference.defaultsKey, store: DemoMode.defaults)
+    private var appearance = AppearancePreference.system
 
     public init(model: AppModel) {
         self.model = model
@@ -75,6 +76,12 @@ public struct RootView: View {
         // changes selection) always lands on the list, not a parked replay.
         .onChangeCompat(of: model.selection) { newValue in
             if newValue == .history { historyPath = NavigationPath() }
+        }
+        .task {
+            guard DemoMode.screen == "replay", let top = model.store.loadRecords().first else {
+                return
+            }
+            historyPath.append(top)
         }
         // macOS: Settings is a modal sheet on the game window (⌘, from the app
         // menu, via the app's command). A sheet can't be orphaned or outlive

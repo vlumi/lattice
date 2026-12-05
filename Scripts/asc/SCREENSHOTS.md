@@ -10,7 +10,7 @@ so lead with the board and let the depth follow.
 ## Workflow
 
 ```sh
-make shots PLATFORM=iphone     # or ipad / mac — guided capture
+make shots PLATFORM=iphone     # or duo / ipad / mac — guided capture
 make asc-screenshots           # dry run: what would upload
 make asc-screenshots-apply     # replace + upload
 ```
@@ -18,6 +18,17 @@ make asc-screenshots-apply     # replace + upload
 `make shots` launches the demo, then walks the list below one shot at a time:
 it prints what to stage, waits for ⏎, and captures for you — canonically named
 into `shots/<platform>/`, ready to upload. `r` retakes, `s` skips, `q` stops.
+Every shot is staged by launch arguments (`-demo-tab`, `-demo-pending`,
+`-demo-screen new-game|replay`, `-demo-appearance dark`), so `AUTO=1` takes the
+whole set with no prompts — which is also the only way on a headless simulator.
+
+The **iPhone Duo**'s set mixes its two screens: open (landscape) where the width
+shows — the board, History, the replay — and folded (portrait) for the rest,
+fixed per shot in `organize-shots.py`'s `DUO_POSTURE`. `make shots` sets each
+posture through DeviceHub's own buttons (`Scripts/duo-posture.sh`; simctl has
+none), so DeviceHub must be showing the Duo — and if its buttons stop answering,
+quitting and reopening DeviceHub brings them back. Without AUTO it asks you to
+set the posture by hand instead.
 
 The Nearby duel needs a second device and is left out by default; add it with
 `WITH_NEARBY=1` once you have two to hand.
@@ -76,6 +87,7 @@ Apple requires one set per display class:
 | class | device | portrait |
 |---|---|---|
 | iPhone 6.9" | iPhone 16/17 **Pro Max** | 1320×2868 |
+| iPhone Duo | iPhone Duo (iOS 27) | 1398×2034 folded, 2853×2007 open |
 | iPad 13" | iPad Pro 13" | 2064×2752 |
 | Mac | any | 2880×1800 (16:10) |
 

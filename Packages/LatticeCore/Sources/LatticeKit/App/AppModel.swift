@@ -97,6 +97,18 @@ public final class AppModel: ObservableObject {
         if DemoMode.stagesPendingDot, let board, let point = DemoMode.showcasePoint(in: board) {
             board.place(point)
         }
+        stageScreen()
+    }
+
+    /// A screen opened over the staged tab.
+    private func stageScreen() {
+        switch DemoMode.screen {
+        // The board observes the request only once it is on screen.
+        case "new-game":
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.newGameRequested += 1 }
+        case "replay": selection = .history
+        default: break
+        }
     }
 
     /// A cloud pull changed local bests/daily — refresh the live sessions.

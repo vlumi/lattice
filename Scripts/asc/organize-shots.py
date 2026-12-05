@@ -38,22 +38,24 @@ SHOTS = [
      "lines fanned out. By hand, tap any dot with a faint pinpoint and capture "
      "BEFORE committing. The one shot that explains the mechanic."),
     ("history", False,
-     "Tap History. The chart and the recent-games list are already there — "
+     "`make shots` stages it; by hand, tap History. The chart and the recent-games list are already there — "
      "two rows read 'Daily'. Nothing else in the genre shows a curve like it."),
     ("replay", False,
-     "Tap the top row in that list, then drag the scrubber to about halfway. "
+     "`make shots` stages it; by hand, tap the top row in that list, then "
+     "drag the scrubber to about halfway. "
      "Board plus openness chart: where did the position peak and die?"),
     ("daily", False,
      "`make shots` stages it; by hand, tap Daily. The day's fresh board, the "
      "streak and the countdown in the header — also the 'what you see on day "
      "one' shot."),
     ("new-game", False,
-     "Back to Free, then the header's variant button (⌘N on Mac). Shows the "
+     "`make shots` stages it; by hand, the Free header's variant button (⌘N "
+     "on Mac). Shows the "
      "variant row with its explanation line and Random Start."),
     ("mid-game-dark", False,
-     "Settings ▸ Appearance ▸ Dark, back to Free, re-frame as in shot 1, "
-     "capture, then set Appearance back to System. Last because it's the one "
-     "shot that changes a setting."),
+     "`make shots` stages it; by hand, Settings ▸ Appearance ▸ Dark, back to "
+     "Free, re-frame as in shot 1, capture, then set Appearance back to "
+     "System. Last because it's the one shot that changes a setting."),
     ("nearby", True,
      "The duel board with live standings. Needs a second device — do it last, "
      "or skip for v1."),
@@ -64,7 +66,24 @@ SHOTS = [
 # `make shots` to relaunch the demo with before capturing it.
 STAGING = {
     "choosing-a-line": "-demo-pending",
+    "history": "-demo-tab history",
+    "replay": "-demo-screen replay",
     "daily": "-demo-tab daily",
+    "new-game": "-demo-screen new-game",
+    "mid-game-dark": "-demo-appearance dark",
+}
+
+# The iPhone Duo's set mixes its two screens: open (landscape) where the width
+# shows — the board, the chart — folded (portrait) for the rest.
+DUO_POSTURE = {
+    "mid-game": "open",
+    "choosing-a-line": "folded",
+    "history": "open",
+    "replay": "open",
+    "daily": "folded",
+    "new-game": "folded",
+    "mid-game-dark": "folded",
+    "nearby": "open",
 }
 
 
@@ -90,9 +109,9 @@ def main():
     flagset = {f.split("=", 1)[0] for f in flags}
     langs = next(
         (f.split("=", 1)[1].split(",") for f in flags if f.startswith("--langs=")), None)
-    if not args or args[0] not in ("iphone", "ipad", "mac"):
+    if not args or args[0] not in ("iphone", "duo", "ipad", "mac"):
         sys.exit(
-            "usage: organize-shots.py <iphone|ipad|mac> "
+            "usage: organize-shots.py <iphone|duo|ipad|mac> "
             "[<dir> | --list] [--by-mtime] [--with-nearby] [--langs=en]")
     platform = args[0]
     shots = shots_for(platform, include_multi_device="--with-nearby" in flagset)
@@ -100,7 +119,9 @@ def main():
 
     if "--plain" in flagset:  # machine-readable, for Scripts/shoot.sh
         for name, desc in shots:
-            print(f"{name}\t{desc}\t{STAGING.get(name, '')}")
+            # "-" for none: `read` merges empty tab-separated fields.
+            posture = DUO_POSTURE.get(name, "-") if platform == "duo" else "-"
+            print(f"{name}\t{desc}\t{STAGING.get(name, '-')}\t{posture}")
         return
 
     if "--list" in flagset or len(args) < 2:
