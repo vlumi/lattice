@@ -12,12 +12,16 @@ release renames it to that build's heading and opens a fresh empty one — and
 when the release cuts a new marketing version, opens its `## [X.Y.Z]` section
 too. A user-facing PR writes its own bullet here (see [AGENTS.md](AGENTS.md)).
 
-## [1.0.3]
+## [1.0.4]
 
 ### Unreleased (next build)
 
+### build 16 — 2026-12-05
+
 - **Made for iPhone Duo**: the game fills the screen folded and unfolded. Undo, help and Fit move into the strip beside the clock, so the board gets the whole of the rest.
 - History's **Daily** label fits its column again instead of breaking as "Dail / y", and at the largest text sizes a game's date sits under its label rather than wrapping in pieces.
+
+## [1.0.3]
 
 ### build 15 — 2026-11-07
 
