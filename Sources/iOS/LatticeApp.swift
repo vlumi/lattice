@@ -8,6 +8,7 @@ struct LatticeApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
+                .tracksDevicePosture()
         }
         // No `.commands` here. They're menu-bar items, and iPadOS 26 builds a
         // real menu bar from them: our "Undo Move" on ⌘Z collides with the

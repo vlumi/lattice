@@ -120,6 +120,20 @@ the floating Undo button turns into Cancel while a dot is pending. Not in the
 header: there it could wrap the header onto a second line, and the board, losing
 that height, re-fitted smaller for every pending dot and back after it.)
 
+**iPhone Duo — the system column holds the board's controls.** Built with the
+iOS 27 SDK, the Duo runs the app at its own size, folded and unfolded, not in
+compatibility mode. In most postures it keeps a column beside the safe area for
+its clock and camera — ordinary screen apart from those occlusions (UIKit's
+reserved regions report them), with the tab bar at its foot. There the board's
+controls (Undo/Cancel, help, Fit) hang from under the clock, lined up on it,
+and the board stops reserving its corner and fits the whole safe area. Fit,
+which comes and goes, goes last so it moves nothing. Unfolded portrait has no
+column and keeps the floating controls, as does a column too short to hold them
+above the tab bar. Gated on a hinge (`UIHingeInteraction`), not on inset size:
+other iPhones' landscape insets carry occlusions too. `Support/DevicePosture`
+is copied from Donpa's; its iOS 27.1 APIs sit behind `#available`, so the
+deployment floor is unchanged but the SDK floor is 27.1 (CI runs Xcode 27.2).
+
 **The scrub zone.** A pending dot claims only its own neighbourhood: a drag or
 tap starting within ~1.2 cells of a candidate ghost or the tentative dot is a
 scrub, and everything further out is still the board's — it pans when zoomed
@@ -459,7 +473,7 @@ depend on Donpa):
   The hover/scrub preview renders as an accent ring (points) or a
   brightened ghost (lines). Nearby via MultipeerConnectivity works across
   iOS ↔ macOS.
-- **Toolchain:** Xcode + Swift 6, **XcodeGen** (the `.xcodeproj` is a generated
+- **Toolchain:** Xcode 27.1+ + Swift 6, **XcodeGen** (the `.xcodeproj` is a generated
   artifact — gitignored, never edited or committed). **DEVELOPMENT_TEAM is
   committed in `project.yml`** (revised 2026-07-22, matching Donpa): the
   generated project would wipe an Xcode-set team on every regeneration, and

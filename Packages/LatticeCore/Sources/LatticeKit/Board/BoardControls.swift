@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The floating controls over the board (bottom-trailing): help and Undo
-/// (Cancel while a dot is pending) always, Fit only when the camera has moved.
+/// The board's controls: help and Undo (Cancel while a dot is pending) always,
+/// Fit only when the camera has moved. They float over the board's
+/// bottom-trailing corner, which the board reserves (see
+/// Layout.controlsClearInset), or sit in an iPhone Duo's system column.
 /// Subtle circular buttons on a faint material so they read as controls
-/// without competing with the board. Extracted from GameView; the board
-/// reserves this corner (see Layout.controlsClearInset).
+/// without competing with the board.
 struct BoardControls: View {
     @ObservedObject var session: GameSession
     @ObservedObject var camera: BoardCamera
@@ -14,16 +15,13 @@ struct BoardControls: View {
     /// only find once isn't help, and a new player shouldn't have to go digging
     /// through Settings to learn the one rule the game turns on.
     var onHelp: (() -> Void)?
+    /// In a system column the stack hangs from the clock, so Fit — the one
+    /// button that comes and goes — goes last, where it moves no other.
+    var fitLast = false
 
     var body: some View {
         VStack(spacing: 10) {
-            if !camera.isIdentity {
-                button(
-                    systemName: "viewfinder", label: Text("Fit", bundle: .module), shortcut: "⌘0"
-                ) {
-                    camera.reset()
-                }
-            }
+            if !fitLast { fit }
             // Cancel stands in for Undo while a dot is pending: the header must
             // not change then, or a wrap would shrink and re-fit the board.
             if session.tentative != nil {
@@ -46,8 +44,16 @@ struct BoardControls: View {
                     systemName: "questionmark", label: Text("How to play", bundle: .module),
                     shortcut: "⌘?", action: onHelp)
             }
+            if fitLast { fit }
         }
-        .padding(12)
+    }
+
+    @ViewBuilder private var fit: some View {
+        if !camera.isIdentity {
+            button(systemName: "viewfinder", label: Text("Fit", bundle: .module), shortcut: "⌘0") {
+                camera.reset()
+            }
+        }
     }
 
     private func button(

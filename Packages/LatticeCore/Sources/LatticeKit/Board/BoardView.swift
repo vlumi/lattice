@@ -27,6 +27,8 @@ public struct BoardView: View {
     @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var feedback: Feedback
     private let keyboardEnabled: Bool  // off while an overlay owns the keys
+    /// The floating controls sit over the board (they don't in a system column).
+    private let reservesControlsCorner: Bool
 
     // In-flight gesture deltas; committed (and clamped) into the camera on
     // gesture end.
@@ -45,10 +47,14 @@ public struct BoardView: View {
     @State var rejectedPoint: Point?
     @State var rejectedFade: Double = 0
 
-    public init(session: GameSession, camera: BoardCamera, keyboardEnabled: Bool = true) {
+    public init(
+        session: GameSession, camera: BoardCamera, keyboardEnabled: Bool = true,
+        reservesControlsCorner: Bool = true
+    ) {
         self.session = session
         self.camera = camera
         self.keyboardEnabled = keyboardEnabled
+        self.reservesControlsCorner = reservesControlsCorner
     }
 
     public var body: some View {
@@ -58,7 +64,9 @@ public struct BoardView: View {
             // bottom-trailing corner (at the fit zoom there's no panning to
             // reveal a covered dot) — see Layout.controlsClearInset.
             let bounds = Bounds(of: session.game.dots)
-            let insets = Layout.controlsClearInset(bounds: bounds, in: size)
+            let insets =
+                reservesControlsCorner
+                ? Layout.controlsClearInset(bounds: bounds, in: size) : EdgeInsets()
             let layout = Layout(fitting: bounds, in: size, insets: insets)
             let zoom = BoardCamera.clampZoom(camera.zoom * gestureZoom)
             let pan = BoardCamera.clampPan(
